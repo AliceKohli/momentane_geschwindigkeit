@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Momentangeschwindigkeit – s-t-Diagramm</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap');
+
+    :root {
+      --bg:       #0d0f14;
+      --surface:  #161a23;
+      --border:   #252b3a;
+      --accent:   #f0c040;
+      --blue:     #4da6ff;
+      --red:      #ff5f6d;
+      --green:    #3effa0;
+      --muted:    #6b7694;
+      --text:     #e8ecf5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 3rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    header h1 {
+      font-size: clamp(1.4rem, 4vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--accent);
+      line-height: 1.1;
+    }
+    header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-top: 0.4rem;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      justify-content: center;
+      width: 100%;
+      max-width: 1100px;
+    }
+
+    .canvas-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      flex: 1 1 560px;
+      max-width: 680px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 6px;
+      cursor: crosshair;
+    }
+
+    .panel {
+      flex: 1 1 240px;
+      max-width: 320px;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.2rem 1.4rem;
+    }
+
+    .card h3 {
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.8rem;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .slider-group { display: flex; flex-direction: column; gap: 0.5rem; }
+
+    label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      color: var(--text);
+    }
+    label span { font-family: 'Space Mono', monospace; color: var(--accent); font-size: 0.8rem; }
+
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      outline: none;
+      margin-top: 2px;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+    }
+
+    .btn-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+    button {
+      flex: 1;
+      padding: 0.55rem 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s, border-color 0.18s, color 0.18s;
+    }
+    button:hover { background: var(--border); }
+    button.active {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+    }
+
+    .info-box {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.82rem;
+      line-height: 1.9;
+    }
+    .info-box .row { display: flex; justify-content: space-between; gap: 1rem; }
+    .info-box .key { color: var(--muted); }
+    .info-box .val { color: var(--text); }
+    .info-box .val.highlight { color: var(--green); font-weight: 700; }
+
+    .legend { display: flex; flex-direction: column; gap: 0.45rem; }
+    .legend-item { display: flex; align-items: center; gap: 0.6rem; font-size: 0.82rem; color: var(--muted); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .line-sym { width: 22px; height: 3px; border-radius: 2px; flex-shrink: 0; }
+
+    .step-indicator {
+      display: flex;
+      gap: 0.4rem;
+      align-items: center;
+      margin-top: 0.2rem;
+    }
+    .step-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: background 0.3s;
+    }
+    .step-dot.active { background: var(--accent); }
+
+    .formula {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.7rem 1rem;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--text);
+      line-height: 1.8;
+    }
+    .formula .sym { color: var(--accent); }
+    .formula .eq  { color: var(--blue); }
+
+    #playBtn.active { background: var(--red); border-color: var(--red); color: #fff; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Momentangeschwindigkeit im s-t-Diagramm</h1>
+  <p>Sekante → Tangente → Steigungsdreieck</p>
+</header>
+
+<div class="container">
+  <div class="canvas-wrap">
+    <canvas id="graph" width="640" height="400"></canvas>
+  </div>
+
+  <div class="panel">
+
+    <div class="card">
+      <h3>Steuerung</h3>
+      <div class="slider-group">
+        <label>Zeitpunkt t₀ <span id="t0Val">3.0 s</span></label>
+        <input type="range" id="t0Slider" min="1" max="7" step="0.1" value="3.0">
+
+        <label>Δt (Sekante) <span id="dtVal">2.0 s</span></label>
+        <input type="range" id="dtSlider" min="0.05" max="4" step="0.05" value="2.0">
+      </div>
+      <div class="btn-row" style="margin-top:0.9rem">
+        <button id="playBtn" onclick="toggleAnim()">▶ Animation</button>
+        <button onclick="resetSliders()">↺ Reset</button>
+      </div>
+      <div class="step-indicator" style="margin-top:0.7rem">
+        <span style="font-size:0.7rem;color:var(--muted);margin-right:0.3rem">Schritt</span>
+        <div class="step-dot" id="sd0"></div>
+        <div class="step-dot" id="sd1"></div>
+        <div class="step-dot" id="sd2"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Messwerte</h3>
+      <div class="info-box">
+        <div class="row"><span class="key">t₀</span><span class="val" id="infoT0">–</span></div>
+        <div class="row"><span class="key">s(t₀)</span><span class="val" id="infoS0">–</span></div>
+        <div class="row"><span class="key">Δt</span><span class="val" id="infoDt">–</span></div>
+        <div class="row"><span class="key">Δs</span><span class="val" id="infoDs">–</span></div>
+        <div class="row"><span class="key">v = Δs/Δt</span><span class="val highlight" id="infoV">–</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Formel</h3>
+      <div class="formula">
+        <span class="sym">v</span>(t₀) <span class="eq">=</span> lim<sub>Δt→0</sub> <span class="sym">Δs</span>/<span class="sym">Δt</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="eq">=</span> ds/dt|<sub>t₀</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Legende</h3>
+      <div class="legend">
+        <div class="legend-item"><div class="line-sym" style="background:#4da6ff"></div> Ortskurve s(t)</div>
+        <div class="legend-item"><div class="line-sym" style="background:#f0c040"></div> Sekante</div>
+        <div class="legend-item"><div class="line-sym" style="background:#3effa0"></div> Tangente (Δt→0)</div>
+        <div class="legend-item"><div class="line-sym" style="background:#ff5f6d;height:2px;border-top:2px dashed #ff5f6d;background:none"></div> Steigungsdreieck</div>
+        <div class="legend-item"><div class="dot" style="background:#f0c040"></div> Punkt P₀ (t₀, s₀)</div>
+        <div class="legend-item"><div class="dot" style="background:#ff9f40"></div> Punkt P₁ (t₁, s₁)</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── Kurve: s(t) = 0.3t³ – 0.5t² + 0.8t + 0.5  (plausible Bewegung)
+function s(t)  { return 0.3*t*t*t - 0.5*t*t + 0.8*t + 0.5; }
+function ds(t) { return 0.9*t*t - 1.0*t + 0.8; }   // analytische Ableitung
+
+const canvas = document.getElementById('graph');
+const ctx    = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+
+// ── Graph-Koordinatensystem
+const pad = { l:60, r:30, t:24, b:50 };
+const tMin=0, tMax=8, sMin=0, sMax=14;
+
+function tx(t) { return pad.l + (t - tMin)/(tMax - tMin) * (W - pad.l - pad.r); }
+function ty(sv){ return H - pad.b - (sv - sMin)/(sMax - sMin) * (H - pad.t - pad.b); }
+
+// ── State
+let t0  = 3.0;
+let dt  = 2.0;
+let animating = false;
+let animId    = null;
+let animDir   = -1;   // dt shrinking
+
+// ── Helpers
+function clamp(v,a,b){ return Math.min(b, Math.max(a, v)); }
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Background grid
+  ctx.strokeStyle = '#1e2538';
+  ctx.lineWidth = 1;
+  for (let t=0; t<=tMax; t++) {
+    ctx.beginPath(); ctx.moveTo(tx(t), pad.t); ctx.lineTo(tx(t), H-pad.b); ctx.stroke();
+  }
+  for (let sv=0; sv<=sMax; sv+=2) {
+    ctx.beginPath(); ctx.moveTo(pad.l, ty(sv)); ctx.lineTo(W-pad.r, ty(sv)); ctx.stroke();
+  }
+
+  // Axes
+  ctx.strokeStyle = '#3a4260';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, H-pad.b); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad.l, H-pad.b); ctx.lineTo(W-pad.r, H-pad.b); ctx.stroke();
+
+  // Axis labels
+  ctx.fillStyle = '#6b7694';
+  ctx.font = '11px Space Mono, monospace';
+  ctx.textAlign = 'center';
+  for (let t=0; t<=tMax; t+=1) {
+    ctx.fillText(t + ' s', tx(t), H-pad.b+16);
+  }
+  ctx.textAlign = 'right';
+  for (let sv=0; sv<=sMax; sv+=2) {
+    ctx.fillText(sv + ' m', pad.l-8, ty(sv)+4);
+  }
+
+  // Axis titles
+  ctx.fillStyle = '#6b7694';
+  ctx.font = '600 12px Syne, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('t [s]', (W-pad.r+pad.l)/2, H-4);
+  ctx.save(); ctx.translate(14, (H-pad.b+pad.t)/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText('s [m]', 0, 0); ctx.restore();
+
+  // ── s(t) curve
+  ctx.beginPath();
+  ctx.strokeStyle = '#4da6ff';
+  ctx.lineWidth = 2.5;
+  ctx.shadowColor = '#4da6ff55';
+  ctx.shadowBlur = 8;
+  for (let i=0; i<=200; i++) {
+    const t_ = tMin + i/200 * (tMax-tMin);
+    const sv = s(t_);
+    i===0 ? ctx.moveTo(tx(t_), ty(sv)) : ctx.lineTo(tx(t_), ty(sv));
+  }
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  const t1 = t0 + dt;
+  const s0 = s(t0), s1 = s(t1);
+  const slope_sec = (s1 - s0) / dt;
+  const slope_tan = ds(t0);
+
+  // ── Step indicator (0=sekante big, 1=sekante small, 2=tangente)
+  const step = dt > 1.5 ? 0 : dt > 0.15 ? 1 : 2;
+  document.getElementById('sd0').className = 'step-dot' + (step===0?' active':'');
+  document.getElementById('sd1').className = 'step-dot' + (step===1?' active':'');
+  document.getElementById('sd2').className = 'step-dot' + (step===2?' active':'');
+
+  // ── Sekante
+  const secAlpha = Math.min(1, dt / 0.3);  // fade out as dt→0
+  if (secAlpha > 0.01) {
+    const extT = 2.5;
+    const tA = t0 - extT, tB = t1 + extT;
+    ctx.beginPath();
+    ctx.strokeStyle = `rgba(240,192,64,${secAlpha})`;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([]);
+    ctx.moveTo(tx(tA), ty(s0 + slope_sec*(tA-t0)));
+    ctx.lineTo(tx(tB), ty(s0 + slope_sec*(tB-t0)));
+    ctx.stroke();
+  }
+
+  // ── Tangente
+  const tanAlpha = Math.max(0, 1 - dt / 0.3);
+  if (tanAlpha > 0.01 || dt < 0.3) {
+    const extT = 2.5;
+    const tA = t0 - extT, tB = t0 + extT;
+    ctx.beginPath();
+    ctx.strokeStyle = `rgba(62,255,160,${Math.max(0.15, 1 - dt/0.8)})`;
+    ctx.lineWidth = 2.2;
+    ctx.shadowColor = '#3effa044';
+    ctx.shadowBlur = dt < 0.5 ? 12 : 0;
+    ctx.moveTo(tx(tA), ty(s0 + slope_tan*(tA-t0)));
+    ctx.lineTo(tx(tB), ty(s0 + slope_tan*(tB-t0)));
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  // ── Steigungsdreieck (only when dt is small enough)
+  const triAlpha = Math.max(0, 1 - dt/0.8);
+  if (triAlpha > 0.05) {
+    const triDt = 1.2;
+    const xA = tx(t0), yA = ty(s0);
+    const xB = tx(t0 + triDt), yB = ty(s0);
+    const xC = tx(t0 + triDt), yC = ty(s0 + slope_tan * triDt);
+
+    ctx.globalAlpha = triAlpha;
+    // horizontal leg
+    ctx.beginPath(); ctx.strokeStyle='#ff5f6d'; ctx.lineWidth=1.8;
+    ctx.setLineDash([5,4]);
+    ctx.moveTo(xA,yA); ctx.lineTo(xB,yB); ctx.stroke();
+    // vertical leg
+    ctx.beginPath(); ctx.moveTo(xB,yB); ctx.lineTo(xC,yC); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // filled triangle
+    ctx.beginPath();
+    ctx.moveTo(xA,yA); ctx.lineTo(xB,yB); ctx.lineTo(xC,yC); ctx.closePath();
+    ctx.fillStyle = 'rgba(255,95,109,0.12)';
+    ctx.fill();
+
+    // labels
+    ctx.fillStyle = '#ff5f6d';
+    ctx.font = '600 11px Space Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('Δt', (xA+xB)/2, yA + 16);
+    ctx.textAlign = 'left';
+    ctx.fillText('Δs', xB + 5, (yB+yC)/2 + 4);
+    ctx.globalAlpha = 1;
+  }
+
+  // ── Point P0
+  ctx.beginPath();
+  ctx.arc(tx(t0), ty(s0), 6, 0, 2*Math.PI);
+  ctx.fillStyle = '#f0c040';
+  ctx.shadowColor = '#f0c040';
+  ctx.shadowBlur = 10;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#f0c040';
+  ctx.font = '600 11px Space Mono, monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('P₀', tx(t0)+8, ty(s0)-6);
+
+  // ── Point P1 (fade out)
+  if (dt > 0.08) {
+    const p1alpha = Math.min(1, dt/0.15);
+    ctx.globalAlpha = p1alpha;
+    ctx.beginPath();
+    ctx.arc(tx(t1), ty(s1), 5, 0, 2*Math.PI);
+    ctx.fillStyle = '#ff9f40';
+    ctx.shadowColor = '#ff9f40';
+    ctx.shadowBlur = 8;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ff9f40';
+    ctx.font = '600 11px Space Mono, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('P₁', tx(t1)+8, ty(s1)-6);
+    ctx.globalAlpha = 1;
+  }
+
+  // ── Info panel
+  document.getElementById('t0Val').textContent   = t0.toFixed(1) + ' s';
+  document.getElementById('dtVal').textContent   = dt.toFixed(2) + ' s';
+  document.getElementById('infoT0').textContent  = t0.toFixed(2) + ' s';
+  document.getElementById('infoS0').textContent  = s0.toFixed(2) + ' m';
+  document.getElementById('infoDt').textContent  = dt.toFixed(3) + ' s';
+  document.getElementById('infoDs').textContent  = (s1-s0).toFixed(3) + ' m';
+  const vShow = dt < 0.12 ? ds(t0) : slope_sec;
+  document.getElementById('infoV').textContent   = vShow.toFixed(3) + ' m/s';
+}
+
+// ── Sliders
+const t0Slider = document.getElementById('t0Slider');
+const dtSlider = document.getElementById('dtSlider');
+
+t0Slider.addEventListener('input', () => { t0 = parseFloat(t0Slider.value); draw(); });
+dtSlider.addEventListener('input', () => { dt = parseFloat(dtSlider.value); draw(); });
+
+// ── Animation: shrink dt from current to ~0.05
+function toggleAnim() {
+  animating = !animating;
+  const btn = document.getElementById('playBtn');
+  if (animating) {
+    btn.textContent = '⏹ Stop';
+    btn.classList.add('active');
+    dt = 2.0; dtSlider.value = dt;
+    animate();
+  } else {
+    btn.textContent = '▶ Animation';
+    btn.classList.remove('active');
+    cancelAnimationFrame(animId);
+  }
+}
+
+function animate() {
+  if (!animating) return;
+  dt = Math.max(0.04, dt * 0.985);
+  dtSlider.value = dt;
+  draw();
+  if (dt > 0.045) {
+    animId = requestAnimationFrame(animate);
+  } else {
+    // Hold then restart
+    setTimeout(() => {
+      if (!animating) return;
+      dt = 2.0; dtSlider.value = dt;
+      animId = requestAnimationFrame(animate);
+    }, 1800);
+  }
+}
+
+function resetSliders() {
+  animating = false;
+  cancelAnimationFrame(animId);
+  const btn = document.getElementById('playBtn');
+  btn.textContent = '▶ Animation';
+  btn.classList.remove('active');
+  t0 = 3.0; dt = 2.0;
+  t0Slider.value = t0; dtSlider.value = dt;
+  draw();
+}
+
+draw();
+</script>
+</body>
+</html>
